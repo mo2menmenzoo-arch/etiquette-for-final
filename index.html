@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEDUCATOR-X | God-Tier Interactive Vault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030306;
+            --cyan: #22d3ee;
+            --purple: #a78bfa;
+            --emerald: #34d399;
+            --pink: #f472b6;
+            --red: #ef4444;
+            --yellow: #facc15;
+            --glass-bg: rgba(12, 12, 30, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --font-en: 'Outfit', sans-serif;
+            --font-ar: 'Tajawal', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --pulse-speed: 3s;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: var(--font-en);
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* --- RTL / LTR Intelligence --- */
+        [lang="ar"] { direction: rtl; text-align: right; font-family: var(--font-ar); line-height: 2; }
+        [lang="en"] { direction: ltr; text-align: left; font-family: var(--font-en); line-height: 1.8; }
+        
+        /* --- Custom Cursor --- */
+        #cursor { position: fixed; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--cyan); mix-blend-mode: difference; pointer-events: none; z-index: 99999; transition: width 0.3s ease, height 0.3s ease, background 0.3s ease; transform: translate(-50%, -50%); box-shadow: 0 0 20px var(--cyan); }
+        #cursor.hover { width: 60px; height: 60px; background: rgba(34, 211, 238, 0.2); border: 2px solid var(--cyan); }
+
+        /* --- Boot Sequence --- */
+        #boot-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; padding: 10vw;
+            font-family: var(--font-mono); color: #0f0; font-size: 1.8rem; overflow: hidden;
+        }
+        #boot-overlay.flash { background: #fff; color: #000; transition: background 0.1s; }
+        #boot-overlay.hide { opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+        .boot-line { opacity: 0; margin-bottom: 1.5rem; text-shadow: 0 0 15px #0f0; }
+
+        /* --- Energy Bar --- */
+        #energy-bar { position: fixed; top: 0; left: 0; height: 8px; width: 100%; background: rgba(255,255,255,0.05); z-index: 1000; }
+        #energy-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink)); box-shadow: 0 0 20px var(--purple); transition: width 0.2s linear; }
+
+        /* --- Background & Canvas --- */
+        #neural-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+        .bg-mesh { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; }
+        .blob { position: absolute; filter: blur(140px); opacity: 0.3; border-radius: 50%; animation: blobFloat 25s infinite alternate ease-in-out; }
+        .blob-1 { width: 70vw; height: 70vw; background: var(--cyan); top: -30%; left: -20%; }
+        .blob-2 { width: 60vw; height: 60vw; background: var(--purple); bottom: -30%; right: -20%; animation-delay: -7s; }
+        .blob-3 { width: 50vw; height: 50vw; background: var(--emerald); top: 40%; left: 40%; animation-delay: -14s; }
+        .blob-4 { width: 40vw; height: 40vw; background: var(--pink); top: 20%; right: -10%; animation-delay: -20s; }
+        @keyframes blobFloat {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            33% { transform: translate(80px, -60px) scale(1.2) rotate(30deg); }
+            66% { transform: translate(-40px, 40px) scale(0.8) rotate(-20deg); }
+            100% { transform: translate(50px, 60px) scale(1.1) rotate(10deg); }
+        }
+
+        /* --- UI / Layout --- */
+        #app { display: none; position: relative; z-index: 1; padding-bottom: 10vh; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 4rem; }
+        
+        /* --- Typography --- */
+        h1, h2, h3, h4 { font-family: var(--font-en); text-transform: uppercase; letter-spacing: 2px; }
+        .gradient-text { background: linear-gradient(135deg, var(--cyan), var(--purple), var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .scramble-text { font-size: clamp(3rem, 8vw, 7rem); font-weight: 900; line-height: 1.1; margin-bottom: 2rem; perspective: 1000px; }
+        .section-title { font-size: clamp(2.5rem, 4vw, 4rem); color: #fff; margin: 8rem 0 3rem 0; display: inline-block; position: relative; padding-bottom: 1rem; }
+        .section-title::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--cyan), transparent); border-radius: 2px; }
+        [lang="ar"] .section-title::after { left: auto; right: 0; background: linear-gradient(270deg, var(--cyan), transparent); }
+
+        /* --- Glass Cards & 3D Tilt --- */
+        .glass-card {
+            background: var(--glass-bg); backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--glass-border);
+            padding: 3rem; border-radius: 24px; position: relative; overflow: hidden;
+            transition: transform 0.15s ease-out, box-shadow 0.3s ease; transform-style: preserve-3d;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .glass-card:hover { box-shadow: 0 25px 60px rgba(0,0,0,0.5); }
+        .holo-glare { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; opacity: 0.5; transition: opacity 0.3s; }
+        
+        /* --- Animated Border Cards --- */
+        .holo-card {
+            background: var(--bg); padding: 3rem; border-radius: 24px; position: relative; overflow: hidden;
+            border: 1px solid transparent;
+        }
+        .holo-card::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: conic-gradient(from 0deg, transparent, var(--cyan), transparent, var(--purple), transparent);
+            animation: rotateBorder 4s linear infinite; z-index: -1;
+        }
+        .holo-card::after { content: ''; position: absolute; inset: 2px; background: var(--bg); border-radius: 22px; z-index: -1; }
+        @keyframes rotateBorder { 100% { transform: rotate(360deg); } }
+
+        /* --- Bento Grids --- */
+        .bento-grid { display: grid; gap: 1.5rem; margin-top: 2rem; }
+        .bento-2 { grid-template-columns: 1fr 1fr; }
+        .bento-3 { grid-template-columns: repeat(3, 1fr); }
+        .bento-4 { grid-template-columns: repeat(4, 1fr); }
+        .bento-mosaic { grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(180px, auto); }
+        .bento-mosaic .span-2 { grid-column: span 2; }
+        .bento-mosaic .span-row-2 { grid-row: span 2; }
+
+        /* --- 3D Flip Cards --- */
+        .flip-card { perspective: 1000px; min-height: 280px; cursor: pointer; }
+        .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; }
+        .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+        .flip-front, .flip-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            padding: 2.5rem; border-radius: 24px; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+        }
+        .flip-front h3 { font-size: 1.8rem; color: var(--cyan); margin-bottom: 1rem; }
+        .flip-back { transform: rotateY(180deg); background: rgba(34, 211, 238, 0.05); border-color: var(--cyan); }
+
+        /* --- Accordions --- */
+        .accordion-item { border: 1px solid var(--glass-border); border-radius: 16px; margin-bottom: 1.5rem; overflow: hidden; background: var(--glass-bg); backdrop-filter: blur(20px); transition: border-color 0.3s; }
+        .accordion-item:hover { border-color: var(--purple); }
+        .accordion-header { padding: 2rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1.4rem; }
+        .accordion-icon { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; transition: transform 0.4s ease, background 0.3s; }
+        .accordion-item.open .accordion-icon { transform: rotate(180deg); background: var(--cyan); color: #000; }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), padding 0.6s; padding: 0 2rem; }
+        .accordion-item.open .accordion-content { max-height: 2000px; padding: 0 2rem 2rem 2rem; }
+
+        /* --- Tabs --- */
+        .tab-system { margin-top: 2rem; }
+        .tab-nav { display: flex; gap: 1rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 1rem; }
+        .tab-btn { padding: 1.2rem 2.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 12px; color: #fff; font-family: var(--font-mono); font-size: 1.1rem; cursor: pointer; white-space: nowrap; transition: all 0.3s; }
+        .tab-btn:hover { background: rgba(255,255,255,0.08); }
+        .tab-btn.active { border-color: var(--emerald); background: rgba(52, 211, 153, 0.1); color: var(--emerald); box-shadow: 0 0 20px rgba(52, 211, 153, 0.2); transform: translateY(-3px); }
+        .tab-panel { display: none; animation: fadeSlideIn 0.5s ease forwards; }
+        .tab-panel.active { display: block; }
+
+        /* --- Mnemonic Boxes --- */
+        .mnemonic-box { background: rgba(167, 139, 250, 0.05); border: 1px dashed var(--purple); border-radius: 16px; padding: 2.5rem; margin-top: 2rem; position: relative; }
+        .mnemonic-box::before { content: '🔑'; position: absolute; top: -20px; left: 30px; font-size: 2.5rem; background: var(--bg); padding: 0 10px; }
+        [lang="ar"] .mnemonic-box::before { left: auto; right: 30px; }
+        .mnemonic-title { color: var(--purple); font-weight: 900; font-size: 1.8rem; margin-bottom: 1.5rem; font-family: var(--font-mono); }
+
+        /* --- Notes / Keypoints Area --- */
+        .notes-section { margin-top: 4rem; border-top: 1px solid var(--glass-border); padding-top: 3rem; }
+        .notes-textarea { width: 100%; min-height: 150px; background: rgba(0,0,0,0.4); border: 1px solid var(--cyan); border-radius: 12px; padding: 1.5rem; color: var(--cyan); font-family: var(--font-mono); font-size: 1.1rem; resize: vertical; outline: none; transition: box-shadow 0.3s; }
+        .notes-textarea:focus { box-shadow: 0 0 20px rgba(34, 211, 238, 0.2); }
+        .notes-textarea::placeholder { color: rgba(34, 211, 238, 0.4); }
+
+        /* --- Match Quiz --- */
+        .match-container { display: flex; gap: 3rem; justify-content: center; margin: 3rem 0; flex-wrap: wrap; }
+        .match-column { display: flex; flex-direction: column; gap: 1rem; min-width: 250px; flex: 1; max-width: 400px; }
+        .match-btn { padding: 1.5rem; background: var(--glass-bg); border: 2px solid var(--glass-border); border-radius: 12px; color: #fff; font-size: 1.2rem; cursor: pointer; transition: all 0.3s; text-align: center; font-family: var(--font-en); }
+        [lang="ar"] .match-btn { font-family: var(--font-ar); }
+        .match-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+        .match-btn.selected { border-color: var(--purple); background: rgba(167, 139, 250, 0.2); box-shadow: 0 0 15px rgba(167, 139, 250, 0.3); transform: scale(1.05); }
+        .match-btn.correct-match { border-color: var(--emerald); background: rgba(52, 211, 153, 0.2); color: var(--emerald); pointer-events: none; animation: pulseCorrect 1s infinite; }
+        .match-btn.wrong-match { border-color: var(--red); background: rgba(239, 68, 68, 0.2); animation: shake 0.4s; }
+
+        /* --- Mega Quiz --- */
+        .quiz-card { max-width: 900px; margin: 0 auto; text-align: center; }
+        .quiz-option { display: block; width: 100%; padding: 2rem; margin: 1.5rem 0; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 16px; color: #fff; font-size: 1.4rem; cursor: pointer; transition: all 0.3s; text-align: inherit; position: relative; overflow: hidden; }
+        .quiz-option:hover { background: rgba(255,255,255,0.08); border-color: var(--cyan); transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .quiz-option.correct { background: rgba(52, 211, 153, 0.2); border-color: var(--emerald); color: var(--emerald); transform: scale(1.02); }
+        .quiz-option.wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--red); color: var(--red); }
+
+        /* --- Pomodoro Timer --- */
+        #pomodoro-widget {
+            position: fixed; bottom: 30px; right: 30px; width: 80px; height: 80px; z-index: 1000;
+            background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: all 0.3s; overflow: hidden;
+        }
+        #pomodoro-widget:hover { transform: scale(1.1); border-color: var(--cyan); }
+        #pomodoro-widget.expanded { width: 280px; height: 320px; border-radius: 24px; flex-direction: column; padding: 20px; }
+        .pomo-circle { width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--bg); position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; }
+        .pomo-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        .pomo-path { fill: none; stroke: var(--cyan); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+        .pomo-time { font-family: var(--font-mono); font-size: 2rem; z-index: 2; color: #fff; }
+        .pomo-controls { display: flex; gap: 10px; }
+        .pomo-btn { padding: 8px 16px; background: rgba(255,255,255,0.1); border: none; border-radius: 8px; color: #fff; cursor: pointer; font-family: var(--font-mono); transition: background 0.2s; }
+        .pomo-btn:hover { background: var(--cyan); color: #000; }
+        .pomo-label { font-size: 0.8rem; color: var(--purple); margin-bottom: 10px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 2px; }
+
+        /* --- Visual FX --- */
+        .screen-flash { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9998; opacity: 0; }
+        .flash-green { background: radial-gradient(circle, var(--emerald), transparent); animation: flashAnim 0.6s ease-out; }
+        .flash-red { background: radial-gradient(circle, var(--red), transparent); animation: flashAnim 0.6s ease-out; }
+        
+        @keyframes flashAnim { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+        @keyframes pulseCorrect { 0%, 100% { box-shadow: 0 0 10px var(--emerald); } 50% { box-shadow: 0 0 25px var(--emerald); } }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-15px); } 75% { transform: translateX(15px); } }
+        @keyframes pulseGlow { 0%, 100% { text-shadow: 0 0 10px var(--cyan); } 50% { text-shadow: 0 0 30px var(--cyan), 0 0 60px var(--purple); } }
+        
+        .shake { animation: shake 0.4s ease-in-out; }
+        .glow-text { animation: pulseGlow var(--pulse-speed) infinite; }
+        .emoji-float { display: inline-block; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .bento-2, .bento-3, .bento-4, .bento-mosaic { grid-template-columns: 1fr; }
+            .bento-mosaic .span-2, .bento-mosaic .span-row-2 { grid-column: span 1; grid-row: span 1; }
+            .container { padding: 0 1.5rem; }
+            #pomodoro-widget { bottom: 15px; right: 15px; width: 60px; height: 60px; }
+            #pomodoro-widget.expanded { width: 260px; height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="boot-overlay">
+        <div class="boot-line" id="b-line-1">INITIALIZING NEURAL LINK...</div>
+        <div class="boot-line" id="b-line-2">DECRYPTING DATA...</div>
+        <div class="boot-line" id="b-line-3">ACCESS GRANTED</div>
+    </div>
+
+    <div id="screen-flash" class="screen-flash"></div>
+    <div id="cursor"></div>
+    <div id="energy-bar"><div id="energy-fill"></div></div>
+    <canvas id="neural-canvas"></canvas>
+    
+    <div class="bg-mesh">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+        <div class="blob blob-4"></div>
+    </div>
+
+    <!-- Pomodoro Widget -->
+    <div id="pomodoro-widget" onclick="togglePomodoro()">
+        <div id="pomo-miniview" style="font-family:var(--font-mono); font-size:1.2rem; color:var(--cyan);">🍅</div>
+        <div id="pomo-fullview" style="display:none; flex-direction:column; align-items:center; width:100%;">
+            <div class="pomo-label" id="pomo-status">FOCUS</div>
+            <div class="pomo-circle">
+                <svg class="pomo-svg" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" stroke="rgba(255,255,255,0.1)" stroke-width="6" fill="none"/>
+                    <circle id="pomo-path" class="pomo-path" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="0"/>
+                </svg>
+                <div class="pomo-time" id="pomo-timer">25:00</div>
+            </div>
+            <div class="pomo-controls">
+                <button class="pomo-btn" onclick="event.stopPropagation(); startPomo()">▶</button>
+                <button class="pomo-btn" onclick="event.stopPropagation(); resetPomo()">↺</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app">
+        <div class="container">
+            
+            <!-- HERO -->
+            <section class="hero" style="min-height:100vh; display:flex; align-items:center;">
+                <div class="hero-content" style="max-width:1000px;">
+                    <div style="font-family:var(--font-mono); color:var(--cyan); margin-bottom:1.5rem; font-size:1.5rem; display:flex; align-items:center; gap:1rem;">
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="var(--cyan)" style="animation: float 3s infinite ease-in-out;"><path d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z"/></svg>
+                        MEDUCATOR-X | Al-Arish University
+                    </div>
+                    <h1 class="scramble-text gradient-text" data-text="ETIQUETTE COURSE">ETIQUETTE COURSE</h1>
+                    <p class="txt-content" lang="ar" style="font-size:1.5rem; color:rgba(255,255,255,0.9);">
+                        الـ Etiquette Course (كورس الإتيكيت) مش مجرد "كيف تاكل بالشوكة صح" — ده كورس بيبني شخصيتك المهنية من الجذور. في عالم الـ Clinical Nutrition، إنت مش بس أخصائي تغذية — إنت واجهة المؤسسة اللي بتشتغل فيها. والسؤال الجوهري هنا: إيه الفرق بين حد شاطر في علمه ومحدش بيثق فيه، وحد مش الأعلم بس الكل بيحبه ويحترمه؟ الإجابة في الـ 5 فصول دول.
+                    </p>
+                </div>
+            </section>
+
+            <!-- CHAPTER 1 -->
+            <section id="ch1">
+                <h2 class="section-title scramble-text gradient-text" data-text="CHAPTER 1 — Etiquette">CHAPTER 1 — Etiquette</h2>
+                
+                <div class="bento-grid bento-2">
+                    <div class="flip-card" onclick="toggleFlip(this); playClick()">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <h3>🔎 التعريف <span class="emoji-float">🟡</span></h3>
+                                <p style="font-size:1.5rem; font-weight:bold; margin-top:1rem;">Definition of Etiquette</p>
+                                <p style="margin-top:1rem; opacity:0.6; font-size:1rem;">[ Click to Reveal ]</p>
+                            </div>
+                            <div class="flip-back txt-content" lang="ar">
+                                <p style="font-size:1.3rem;">السلوك الشخصي كما يُقيَّم وفق معايير مقبولة في البيئة الاجتماعية أو المهنية. هو "إزاي بيشوفك الناس من خلال تصرفاتك."</p>
+                                <p style="margin-top:1.5rem; color:var(--emerald)">📌 المثال: الجوز والزوجة اللي مسحوا على الحفلة من غير ما يودعوا المضيف — ده poor etiquette.</p>
+                                <p style="margin-top:1rem; color:var(--pink)">🎯 Exam: بيتكلم عنك في 3 حاجات: كيفية عملك، مدى اهتمامك، مدى التزامك.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flip-card" onclick="toggleFlip(this); playClick()">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <h3>📜 تاريخ الإتيكيت الطبي <span class="emoji-float">🟡</span></h3>
+                                <p style="font-size:1.5rem; font-weight:bold; margin-top:1rem;">History</p>
+                            </div>
+                            <div class="flip-back txt-content" lang="ar">
+                                <p style="font-size:1.3rem;">• الجذور بترجع لـ <b>Hippocrates</b> اللي كان بيدعو للـ professional courtesy.</p>
+                                <p style="font-size:1.3rem;">• أول كتاب: <b>"Medical Ethics"</b> — نشره <b>Thomas Percival</b> سنة <b>1803</b>.</p>
+                                <p style="color:var(--red); margin-top:1.5rem; font-weight:bold; font-size:1.4rem;">🚨 انتبه! اسم الكتاب "Ethics" لكن المحتوى فعلياً كان Etiquette! — ده فخ امتحان محتمل.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-top:3rem;">
+                    <h3 style="color:var(--cyan); margin-bottom:2rem; font-size:2rem;">⭐ أهمية الإتيكيت | 10 Reasons <span class="emoji-float">🔴</span></h3>
+                    <div class="tab-system" id="reasons-tabs-container">
+                        <div class="tab-nav" id="reasons-tabs"></div>
+                        <div id="reasons-panels"></div>
+                    </div>
+                    <div class="mnemonic-box txt-content" lang="ar">
+                        <div class="mnemonic-title">MNEMONIC: FBI-CARP-NEP</div>
+                        <p style="font-size:1.2rem;">F → First Impressions | B → Boosts Confidence | I → Interactions</p>
+                        <p style="font-size:1.2rem;">C → Conflict Reduction | A → Advantage | R → Respect</p>
+                        <p style="font-size:1.2rem;">P → Preserving Tradition | N → Non-verbal Comm | E → Empathy | P → Professionalism</p>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-top:3rem;">
+                    <h3 style="color:var(--cyan); margin-bottom:2rem; font-size:2rem;">📡 Communication Etiquette <span class="emoji-float">🟡</span></h3>
+                    <div class="bento-grid bento-2">
+                        <div class="txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p><b style="color:var(--purple)">Verbal:</b> اختيار الكلمات، نبرة الصوت، توقيت الكلام.</p>
+                            <p><b style="color:var(--purple)">Non-verbal:</b> لغة الجسد، التواصل البصري، الإيميلات.</p>
+                        </div>
+                        <div class="txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>• <b>Clarity (الوضوح):</b> الرسائل مباشرة.</p>
+                            <p>• <b>Active Listening:</b> بيُظهر الاحترام.</p>
+                            <p>• <b>Confidentiality:</b> المعلومات الحساسة سرية.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match Quiz CH1 -->
+                <div class="holo-card" style="margin-top:4rem;">
+                    <h3 style="color:var(--cyan); text-align:center; margin-bottom:2rem; font-size:2rem;">🧠 MEMORY LINK | Chapter 1</h3>
+                    <p class="txt-content" lang="ar" style="text-align:center; margin-bottom:2rem; font-size:1.3rem;">اضغط على المصطلح ثم تعريفه الصحيح</p>
+                    <div class="match-container" id="match-ch1"></div>
+                </div>
+
+                <div class="notes-section">
+                    <h3 class="gradient-text" style="margin-bottom:1.5rem; font-size:1.8rem;">📝 Keypoints & Notes | Ch1</h3>
+                    <textarea class="notes-textarea" placeholder="Write your keynotes here... They will be saved automatically."></textarea>
+                </div>
+            </section>
+
+            <!-- CHAPTER 2 -->
+            <section id="ch2" style="margin-top:10rem;">
+                <h2 class="section-title scramble-text gradient-text" data-text="CHAPTER 2 — Med Etiquette vs Ethics">CHAPTER 2 — Med Etiquette vs Ethics</h2>
+                
+                <div class="bento-grid bento-2">
+                    <div class="holo-card tilt-card">
+                        <div class="comp-header" style="color:var(--purple)">Medical Ethics (أخلاقيات)</div>
+                        <div class="txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>• التركيز: الصواب والخطأ أخلاقياً</p>
+                            <p>• الجمهور: مرتبط بالمريض وحقوقه</p>
+                            <p>• بتقول <b style="color:var(--purple)">إيه الصح</b></p>
+                        </div>
+                    </div>
+                    <div class="holo-card tilt-card">
+                        <div class="comp-header" style="color:var(--cyan)">Medical Etiquette (آداب)</div>
+                        <div class="txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>• التركيز: كيفية التصرف والتعامل</p>
+                            <p>• الجمهور: التفاعل بين الزملاء والمرضى</p>
+                            <p>• بتقول <b style="color:var(--cyan)">إزاي تتصرف</b></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:3rem;" id="ch2-accordion">
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">
+                            🔇 Discretion When Discussing Patients 🔴
+                            <div class="accordion-icon">▼</div>
+                        </div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p><b>القاعدة الذهبية:</b> مكانش عام = مكانش مناسب لمناقشة الحالات الطبية.</p>
+                            <p>❌ المصعد المزدحم ليس مكاناً لمناقشة الحالات.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">
+                            👔 Dressing & 🎭 Demeanor 🟡
+                            <div class="accordion-icon">▼</div>
+                        </div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p><b>Dressing:</b> "When in Rome, do as the Romans do". Scrub suits مقبولة في الـ overnight call.</p>
+                            <p><b>Demeanor:</b> بيتغير حسب السياق. وضع القدمين مقبول 4 صباحاً، غير مقبول 9 صباحاً.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">
+                            🤝 Addressing Patients 🔴
+                            <div class="accordion-icon">▼</div>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="bento-grid bento-2">
+                                <div class="txt-content" style="color:var(--emerald); font-size:1.3rem;" lang="ar">
+                                    <h4 style="margin-bottom:1rem;">المقبول ✅</h4>
+                                    <p>"Sir" / "Ma'am"</p>
+                                    <p>الاسم الأول <b>بعد</b> الإذن</p>
+                                </div>
+                                <div class="txt-content" style="color:var(--red); font-size:1.3rem;" lang="ar">
+                                    <h4 style="margin-bottom:1rem;">غير المقبول ❌</h4>
+                                    <p>"Hon" / "Darling"</p>
+                                    <p>الاسم الأول <b>قبل</b> الإذن</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">
+                            💊 Patient Treatment Recommendations 🔴
+                            <div class="accordion-icon">▼</div>
+                        </div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p><b>Dr. Franz Ingelfinger:</b> الطبيب اللي بيعرض الخيارات ويقول "اختار إنت" — ده مقصّر (malpractice).</p>
+                            <p style="color:var(--pink); margin-top:1rem;">🎯 Exam Trap: لازم <b>توصي</b> بخطة محددة، ثم المريض له حق الرفض.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-top:3rem;">
+                    <h3 style="color:var(--cyan); margin-bottom:2rem; font-size:2rem;">💼 Job Etiquette Skills (7 مهارات) <span class="emoji-float">🟡</span></h3>
+                    <div class="bento-grid bento-4" id="job-skills-grid"></div>
+                    <div class="mnemonic-box txt-content" lang="ar">
+                        <div class="mnemonic-title">MNEMONIC: PPDRTTH</div>
+                        <p>P → Professional Comm | P → Punctuality | D → Dress Code | R → Respect | T → Teamwork | T → Technology | H → Handling Conflict</p>
+                    </div>
+                </div>
+
+                <!-- Match Quiz CH2 -->
+                <div class="holo-card" style="margin-top:4rem;">
+                    <h3 style="color:var(--cyan); text-align:center; margin-bottom:2rem; font-size:2rem;">🧠 MEMORY LINK | Chapter 2</h3>
+                    <div class="match-container" id="match-ch2"></div>
+                </div>
+
+                <div class="notes-section">
+                    <h3 class="gradient-text" style="margin-bottom:1.5rem; font-size:1.8rem;">📝 Keypoints & Notes | Ch2</h3>
+                    <textarea class="notes-textarea" placeholder="Write your keynotes here..."></textarea>
+                </div>
+            </section>
+
+            <!-- CHAPTER 5 (Condensed Logic for brevity in code, but full content) -->
+            <section id="ch5" style="margin-top:10rem;">
+                <h2 class="section-title scramble-text gradient-text" data-text="CHAPTER 5 — AMA Code & Values">CHAPTER 5 — AMA Code & Values</h2>
+                
+                <div class="bento-grid bento-4" style="margin-bottom:3rem;">
+                    <div class="glass-card tilt-card" style="border-top:6px solid var(--cyan);">
+                        <h3 style="color:var(--cyan); font-size:1.5rem;">Autonomy</h3>
+                        <p class="txt-content" lang="ar" style="font-size:1.2rem; margin-top:1rem;">المريض له حق يرفض أو يختار علاجه. قرار عقلاني وغير مؤثَّر عليه.</p>
+                    </div>
+                    <div class="glass-card tilt-card" style="border-top:6px solid var(--emerald);">
+                        <h3 style="color:var(--emerald); font-size:1.5rem;">Beneficence</h3>
+                        <p class="txt-content" lang="ar" style="font-size:1.2rem; margin-top:1rem;">الطبيب يتصرف لمصلحة المريض. الأولوية أقل من Non-maleficence.</p>
+                    </div>
+                    <div class="glass-card tilt-card" style="border-top:6px solid var(--purple);">
+                        <h3 style="color:var(--purple); font-size:1.5rem;">Non-maleficence</h3>
+                        <p class="txt-content" lang="ar" style="font-size:1.2rem; margin-top:1rem;">"First, do no harm". الأولوية الأولى. الخطر المبرر ممكن لو البديل أسوأ.</p>
+                    </div>
+                    <div class="glass-card tilt-card" style="border-top:6px solid var(--pink);">
+                        <h3 style="color:var(--pink); font-size:1.5rem;">Justice</h3>
+                        <p class="txt-content" lang="ar" style="font-size:1.2rem; margin-top:1rem;">العدالة في توزيع الموارد الصحية.</p>
+                    </div>
+                </div>
+
+                <div class="mnemonic-box txt-content" lang="ar">
+                    <div class="mnemonic-title">MNEMONIC: BANJ</div>
+                    <p style="font-size:1.3rem;">B → Beneficence | A → Autonomy | N → Non-maleficence | J → Justice</p>
+                </div>
+
+                <div style="margin-top:3rem;" id="ch5-accordion">
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">4️⃣ Double Effect 🟡 <div class="accordion-icon">▼</div></div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>نتيجتان من فعل واحد — تأثير مشترك للـ Beneficence والـ Non-maleficence.</p>
+                            <p><b>مثال:</b> مورفين للألم الشديد → يخفف الألم لكن قد يبطئ التنفس.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">6️⃣ Informed Consent 🔴 <div class="accordion-icon">▼</div></div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>حق المريض في المعلومات الكاملة ليتمكن من اتخاذ قرار طوعي.</p>
+                            <p style="color:var(--pink)">🎯 شروط CIV: Competent + Informed + Voluntary. التوقيع وحده ≠ Informed Consent.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this); playClick()">1️⃣2️⃣ Treatment of Family 🔴 <div class="accordion-icon">▼</div></div>
+                        <div class="accordion-content txt-content" lang="ar" style="font-size:1.3rem;">
+                            <p>AMA: "الأطباء بشكل عام لا يجب أن يعالجوا أنفسهم أو أفراد أسرهم المباشرة."</p>
+                            <p>الموضوعية المهنية قد تتعرض للخطر. العلاقة تزيد من اختبارات التشخيص والتكاليف.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match Quiz CH5 -->
+                <div class="holo-card" style="margin-top:4rem;">
+                    <h3 style="color:var(--cyan); text-align:center; margin-bottom:2rem; font-size:2rem;">🧠 MEMORY LINK | Chapter 5</h3>
+                    <div class="match-container" id="match-ch5"></div>
+                </div>
+
+                <div class="notes-section">
+                    <h3 class="gradient-text" style="margin-bottom:1.5rem; font-size:1.8rem;">📝 Keypoints & Notes | Ch5</h3>
+                    <textarea class="notes-textarea" placeholder="Write your keynotes here..."></textarea>
+                </div>
+            </section>
+
+            <!-- MEGA QUIZ -->
+            <section id="quiz-section" style="margin-top:10rem;">
+                <h2 class="section-title scramble-text gradient-text" data-text="🎯 MEGA EXAM SIMULATOR">🎯 MEGA EXAM SIMULATOR</h2>
+                <div class="glass-card quiz-card" id="quiz-container"></div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Engine (Web Audio API) ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+        
+        function playSound(freq, type, duration, vol=0.1, release=0.1) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        
+        function playClick() { initAudio(); playSound(800, 'sine', 0.1, 0.05); }
+        function playHover() { initAudio(); playSound(1200, 'sine', 0.05, 0.02); }
+        function playCorrect() { initAudio(); playSound(523.25, 'sine', 0.2, 0.15); setTimeout(()=>playSound(659.25, 'sine', 0.2, 0.15), 100); setTimeout(()=>playSound(783.99, 'sine', 0.4, 0.15), 200); }
+        function playWrong() { initAudio(); playSound(150, 'sawtooth', 0.4, 0.1); }
+        function playMatch() { initAudio(); playSound(440, 'triangle', 0.15, 0.1); setTimeout(()=>playSound(550, 'triangle', 0.15, 0.1), 80); }
+
+        // --- Boot Sequence ---
+        window.onload = () => {
+            setTimeout(() => document.getElementById('b-line-1').style.opacity = 1, 500);
+            setTimeout(() => document.getElementById('b-line-2').style.opacity = 1, 1200);
+            setTimeout(() => { 
+                document.getElementById('b-line-3').style.opacity = 1; 
+                document.getElementById('boot-overlay').classList.add('flash');
+            }, 2000);
+            setTimeout(() => {
+                document.getElementById('boot-overlay').classList.add('hide');
+                document.getElementById('app').style.display = 'block';
+                initCanvas();
+                initObservers();
+                buildDynamicContent();
+                startQuiz();
+                initNotes();
+            }, 2500);
+        };
+
+        // --- Canvas Neural Network ---
+        const canvas = document.getElementById('neural-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let mouse = { x: undefined, y: undefined, radius: 180 };
+
+        function initCanvas() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            particles = [];
+            const num = (window.innerWidth * window.innerHeight) / 7000;
+            for(let i=0; i<num; i++) particles.push(new Particle());
+            animateCanvas();
+        }
+
+        class Particle {
+            constructor(){
+                this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2.5 + 0.8; this.speedX = (Math.random() - 0.5) * 0.4;
+                this.speedY = (Math.random() - 0.5) * 0.4; this.color = `hsla(${Math.random() * 80 + 160}, 100%, 70%, 0.8)`;
+            }
+            draw(){
+                ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 15; ctx.shadowColor = this.color; // Luminous effect
+            }
+            update(){
+                this.x += this.speedX; this.y += this.speedY;
+                let dx = mouse.x - this.x; let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx*dx + dy*dy);
+                if(distance < mouse.radius){ this.x += dx * 0.015; this.y += dy * 0.015; } 
+                if(this.x < 0) this.x = canvas.width; if(this.x > canvas.width) this.x = 0;
+                if(this.y < 0) this.y = canvas.height; if(this.y > canvas.height) this.y = 0;
+                this.draw();
+            }
+        }
+
+        function connectParticles(){
+            ctx.shadowBlur = 0;
+            for(let a=0; a<particles.length; a++){
+                for(let b=a+1; b<particles.length; b++){
+                    let dx = particles[a].x - particles[b].x; let dy = particles[a].y - particles[b].y;
+                    let distance = Math.sqrt(dx*dx+dy*dy);
+                    if(distance < 120){
+                        ctx.strokeStyle = `rgba(34, 211, 238, ${1 - distance/120})`;
+                        ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y); ctx.stroke();
+                    }
+                }
+                if(mouse.x){
+                    let dx = particles[a].x - mouse.x; let dy = particles[a].y - mouse.y;
+                    let distance = Math.sqrt(dx*dx+dy*dy);
+                    if(distance < mouse.radius){
+                        ctx.strokeStyle = `rgba(244, 114, 182, ${1 - distance/mouse.radius})`; // Pink connect to mouse
+                        ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateCanvas(){
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => p.update()); connectParticles(); requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x; mouse.y = e.y;
+            const cursor = document.getElementById('cursor');
+            cursor.style.left = e.x + 'px'; cursor.style.top = e.y + 'px';
+        });
+        window.addEventListener('mouseout', () => { mouse.x = undefined; mouse.y = undefined; });
+        window.addEventListener('resize', initCanvas);
+
+        // Cursor Interactivity
+        document.querySelectorAll('button, .flip-card, .accordion-header, .tab-btn, .glass-card, .match-btn, .holo-card').forEach(el => {
+            el.addEventListener('mouseenter', () => { document.getElementById('cursor').classList.add('hover'); playHover(); });
+            el.addEventListener('mouseleave', () => { document.getElementById('cursor').classList.remove('hover'); });
+        });
+
+        // --- Energy Bar ---
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            document.getElementById('energy-fill').style.width = (scrollTop / scrollHeight) * 100 + '%';
+        });
+
+        // --- 3D Tilt & Holographic Glare ---
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            if(!card.querySelector('.holo-glare')) card.insertAdjacentHTML('beforeend', '<div class="holo-glare"></div>');
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+                const centerX = rect.width / 2; const centerY = rect.height / 2;
+                const rotateX = (y - centerY) / 12; const rotateY = (centerX - x) / 12;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.03, 1.03, 1.03)`;
+                const glare = card.querySelector('.holo-glare');
+                glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%)`;
+                glare.style.opacity = '1';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1,1,1)';
+                card.querySelector('.holo-glare').style.opacity = '0';
+            });
+        });
+
+        // --- Scramble Text Reveal ---
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*';
+        function initObservers() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if(entry.isIntersecting && entry.target.classList.contains('scramble-text')) {
+                        const el = entry.target; const originalText = el.dataset.text;
+                        if(!originalText) return; let iteration = 0;
+                        const interval = setInterval(() => {
+                            el.innerText = originalText.split('').map((letter, index) => {
+                                if(index < iteration) return originalText[index];
+                                return chars[Math.floor(Math.random() * chars.length)];
+                            }).join('');
+                            if(iteration >= originalText.length) clearInterval(interval);
+                            iteration += 1/2;
+                        }, 25);
+                        entry.target.classList.remove('scramble-text');
+                    }
+                });
+            }, { threshold: 0.3 });
+            document.querySelectorAll('.scramble-text').forEach(el => observer.observe(el));
+        }
+
+        // --- UI Logic ---
+        function toggleFlip(el) { el.classList.toggle('flipped'); }
+        
+        function toggleAccordion(header) {
+            const item = header.parentElement; const content = item.querySelector('.accordion-content');
+            const isOpen = item.classList.contains('open');
+            if(isOpen) { item.classList.remove('open'); content.style.maxHeight = null; }
+            else { item.classList.add('open'); content.style.maxHeight = content.scrollHeight + "px"; }
+        }
+
+        function switchTab(evt, tabId) {
+            playClick();
+            const system = evt.target.closest('.tab-system');
+            system.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            system.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+            evt.target.classList.add('active'); document.getElementById(tabId).classList.add('active');
+        }
+
+        // --- Dynamic Content ---
+        function buildDynamicContent() {
+            // CH1 Tabs
+            const reasonsData = [
+                { no: "1️⃣", title: "First Impressions", desc: "أول 5-7 ثواني هي اللي بتحدد انطباعه عنك.", color: "var(--red)" },
+                { no: "2️⃣", title: "Boosts Confidence", desc: "تعزيز الثقة بالنفس.", color: "var(--cyan)" },
+                { no: "3️⃣", title: "Facilitating Interactions", desc: "تيسير التفاعلات الإيجابية.", color: "var(--cyan)" },
+                { no: "4️⃣", title: "Opportunity", desc: "ميزة فورية على المنافسين.", color: "var(--yellow)" },
+                { no: "5️⃣", title: "Reducing Conflict", desc: "تقليل التعارضات.", color: "var(--cyan)" },
+                { no: "6️⃣", title: "Empathy", desc: "واعيين بمشاعر الآخرين.", color: "var(--pink)" },
+                { no: "7️⃣", title: "Navigating Environments", desc: "فهم الثقافات المختلفة.", color: "var(--yellow)" },
+                { no: "8️⃣", title: "Preserving Tradition", desc: "الحفاظ على التراث.", color: "var(--cyan)" },
+                { no: "9️⃣", title: "Effective Communication", desc: "التواصل الفعال.", color: "var(--purple)" },
+                { no: "🔟", title: "Professionalism", desc: "يعزز الـ credibility.", color: "var(--red)" }
+            ];
+            const rTabs = document.getElementById('reasons-tabs'); const rPanels = document.getElementById('reasons-panels');
+            reasonsData.forEach((r, i) => {
+                rTabs.innerHTML += `<button class="tab-btn ${i===0?'active':''}" onclick="switchTab(event, 'r-${i}')">${r.no}</button>`;
+                rPanels.innerHTML += `<div id="r-${i}" class="tab-panel ${i===0?'active':''} txt-content" lang="ar" style="font-size:1.4rem;"><h4 style="color:${r.color}; margin-bottom:1rem; font-size:1.8rem;">${r.title}</h4><p>${r.desc}</p></div>`;
+            });
+
+            // Job Skills
+            const jobSkills = ["Professional Comm.", "Punctuality", "Dress Code", "Respect", "Teamwork", "Technology", "Handling Conflict"];
+            const sGrid = document.getElementById('job-skills-grid');
+            jobSkills.forEach((s, i) => {
+                const colors = ['var(--cyan)', 'var(--purple)', 'var(--emerald)', 'var(--pink)', 'var(--yellow)', 'var(--cyan)', 'var(--purple)'];
+                sGrid.innerHTML += `<div class="glass-card tilt-card" style="padding:2rem; text-align:center; font-weight:bold; font-family:var(--font-mono); font-size:1.1rem; border-top:4px solid ${colors[i]};">${s}</div>`;
+            });
+            
+            // Re-init tilt for dynamic
+            document.querySelectorAll('.tilt-card').forEach(card => {
+                if(!card.querySelector('.holo-glare')) {
+                    card.insertAdjacentHTML('beforeend', '<div class="holo-glare"></div>');
+                    card.addEventListener('mousemove', (e) => {
+                        const rect = card.getBoundingClientRect();
+                        const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+                        card.style.transform = `perspective(1000px) rotateX(${(y-rect.height/2)/12}deg) rotateY(${(rect.width/2-x)/12}deg) scale3d(1.03,1.03,1.03)`;
+                        card.querySelector('.holo-glare').style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%)`;
+                        card.querySelector('.holo-glare').style.opacity = '1';
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        card.style.transform = 'scale3d(1,1,1)'; card.querySelector('.holo-glare').style.opacity = '0';
+                    });
+                    card.addEventListener('mouseenter', () => { document.getElementById('cursor').classList.add('hover'); playHover(); });
+                    card.addEventListener('mouseleave', () => { document.getElementById('cursor').classList.remove('hover'); });
+                }
+            });
+
+            // --- Matching Quizzes ---
+            buildMatchQuiz('match-ch1', [
+                { term: "Etiquette", def: "السلوك المقبول مهنياً واجتماعياً" },
+                { term: "Hippocrates", def: "أبو الطب وداعي المعاملة المهنية" },
+                { term: "Percival 1803", def: "أول كتاب (Medical Ethics) كان فعلياً Etiquette" },
+                { term: "Poor Etiquette", def: "مغادرة حفلة دون إلقاء التحية" }
+            ]);
+
+            buildMatchQuiz('match-ch2', [
+                { term: "Medical Ethics", def: "بتقول إيه الصح أخلاقياً" },
+                { term: "Medical Etiquette", def: "بتقول إزاي تتصرف مهنياً" },
+                { term: "Malpractice", def: "عرض الخيارات بدون توصية طبية" },
+                { term: "Proper Demeanor", def: "السلوك حسب السياق والوقت" }
+            ]);
+
+            buildMatchQuiz('match-ch5', [
+                { term: "Autonomy", def: "حق المريض في القرار العقلاني الحر" },
+                { term: "Beneficence", def: "التصرف لمصلحة المريض" },
+                { term: "Non-maleficence", def: "First, do no harm (الأولوية العليا)" },
+                { term: "Informed Consent", def: "CIV: مؤهل + مُعلَّم + طوعي" }
+            ]);
+        }
+
+        // --- Match Quiz Logic ---
+        function buildMatchQuiz(containerId, data) {
+            const container = document.getElementById(containerId);
+            // Shuffle definitions
+            let defs = data.map(d => d.def).sort(() => Math.random() - 0.5);
+            
+            let html = `<div class="match-column">`;
+            data.forEach((d, i) => { html += `<div class="match-btn" data-type="term" data-id="${i}" onclick="selectMatch(this)">${d.term}</div>`; });
+            html += `</div><div class="match-column">`;
+            defs.forEach((d, i) => {
+                const originalIndex = data.findIndex(dt => dt.def === d);
+                html += `<div class="match-btn" data-type="def" data-id="${originalIndex}" onclick="selectMatch(this)">${d}</div>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        let selectedTerm = null;
+        function selectMatch(el) {
+            if(el.classList.contains('correct-match')) return;
+            
+            if(el.dataset.type === 'term') {
+                document.querySelectorAll(`[data-type="term"]`).forEach(e => e.classList.remove('selected'));
+                el.classList.add('selected'); selectedTerm = el;
+            } else if(el.dataset.type === 'def' && selectedTerm) {
+                if(selectedTerm.dataset.id === el.dataset.id) {
+                    // Correct
+                    selectedTerm.classList.remove('selected'); selectedTerm.classList.add('correct-match');
+                    el.classList.add('correct-match'); playMatch();
+                    selectedTerm = null;
+                } else {
+                    // Wrong
+                    el.classList.add('wrong-match'); playWrong();
+                    setTimeout(() => el.classList.remove('wrong-match'), 500);
+                }
+            }
+        }
+
+        // --- Notes Logic ---
+        function initNotes() {
+            document.querySelectorAll('.notes-textarea').forEach(ta => {
+                const id = ta.closest('section').id + '-notes';
+                ta.value = localStorage.getItem(id) || '';
+                ta.addEventListener('input', () => { localStorage.setItem(id, ta.value); });
+            });
+        }
+
+        // --- Mega Quiz System ---
+        const quizData = [
+            { q: "Thomas Percival's book 'Medical Ethics' (1803) was primarily about:", opts: ["Medical Ethics", "Medical Etiquette", "Surgical Procedures", "Patient Rights"], correct: 1 },
+            { q: "When addressing a patient you don't know well, what is acceptable?", opts: ["Hon / Darling", "Buddy / Partner", "Sir / Ma'am", "First Name"], correct: 2 },
+            { q: "A doctor who only presents options without recommending is guilty of:", opts: ["Respecting Autonomy", "Malpractice", "Beneficence", "Non-maleficence"], correct: 1 },
+            { q: "Which principle has the highest priority?", opts: ["Beneficence", "Autonomy", "Non-maleficence", "Justice"], correct: 2 },
+            { q: "Informed Consent is valid only if the patient is:", opts: ["Competent + Informed + Voluntary", "Over 18 years old", "Agreeing with the doctor", "Unconscious with family consent"], correct: 0 },
+            { q: "Confidentiality can be broken in which scenario?", opts: ["If the doctor is curious", "Public safety (e.g., infectious diseases)", "If the family asks", "Never, under any circumstance"], correct: 1 },
+            { q: "The AMA advises against treating family members because:", opts: ["It's illegal", "It threatens Professional Objectivity", "Family members don't pay", "It requires special training"], correct: 1 },
+            { q: "How early should you arrive for a job interview?", opts: ["5 minutes", "10-15 minutes", "30 minutes", "Exactly on time"], correct: 1 }
+        ];
+        let currentQuiz = 0;
+
+        function startQuiz() { renderQuiz(); }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            if(currentQuiz >= quizData.length) {
+                container.innerHTML = `<h2 style="color:var(--emerald); margin-bottom:2rem; font-size:3rem;" class="glow-text">🏆 NEURAL LINK COMPLETE</h2><p style="font-size:1.5rem;">You've mastered the material.</p>`;
+                return;
+            }
+            const q = quizData[currentQuiz];
+            container.innerHTML = `
+                <div style="font-family:var(--font-mono); color:var(--purple); margin-bottom:1.5rem; font-size:1.2rem;">QUESTION ${currentQuiz+1} / ${quizData.length}</div>
+                <h3 style="margin-bottom:3rem; font-size:2rem; line-height:1.4;">${q.q}</h3>
+                <div id="quiz-options">
+                    ${q.opts.map((opt, i) => `<button class="quiz-option" onclick="checkAnswer(${i}, ${q.correct})">${opt}</button>`).join('')}
+                </div>
+            `;
+        }
+
+        function checkAnswer(selected, correct) {
+            initAudio();
+            const options = document.querySelectorAll('.quiz-option');
+            options.forEach(opt => opt.style.pointerEvents = 'none');
+            const flashEl = document.getElementById('screen-flash');
+            const appEl = document.getElementById('app');
+
+            if(selected === correct) {
+                playCorrect(); options[selected].classList.add('correct');
+                flashEl.classList.add('flash-green'); appEl.classList.add('shake'); spawnConfetti();
+            } else {
+                playWrong(); options[selected].classList.add('wrong'); options[correct].classList.add('correct');
+                flashEl.classList.add('flash-red'); appEl.classList.add('shake');
+            }
+
+            setTimeout(() => {
+                flashEl.classList.remove('flash-green', 'flash-red'); appEl.classList.remove('shake');
+                currentQuiz++; renderQuiz();
+            }, 2000);
+        }
+
+        function spawnConfetti() {
+            const emojis = ['✨', '⚡', '🧠', '🔮', '🚀', '💎', '🎉'];
+            for(let i=0; i<30; i++){
+                const el = document.createElement('div'); el.innerHTML = emojis[Math.floor(Math.random()*emojis.length)];
+                el.style.cssText = `position:fixed; top:50%; left:50%; font-size:2.5rem; z-index:99999; pointer-events:none;`;
+                document.body.appendChild(el);
+                const angle = Math.random() * Math.PI * 2; const velocity = 600 + Math.random() * 600;
+                const tx = Math.cos(angle) * velocity; const ty = Math.sin(angle) * velocity;
+                el.animate([
+                    { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0) rotate(360deg)`, opacity: 0 }
+                ], { duration: 1200, easing: 'cubic-bezier(0, .9, .57, 1)' });
+                setTimeout(() => el.remove(), 1200);
+            }
+        }
+
+        // --- Pomodoro Timer ---
+        let pomoTime = 25 * 60; let pomoInterval = null; let pomoRunning = false;
+        const pomoCircleLength = 2 * Math.PI * 45; // r=45
+
+        function togglePomodoro() {
+            const widget = document.getElementById('pomodoro-widget');
+            const mini = document.getElementById('pomo-miniview');
+            const full = document.getElementById('pomo-fullview');
+            const isExpanded = widget.classList.contains('expanded');
+            
+            if(isExpanded) { widget.classList.remove('expanded'); mini.style.display = 'block'; full.style.display = 'none'; }
+            else { widget.classList.add('expanded'); mini.style.display = 'none'; full.style.display = 'flex'; }
+        }
+
+        function updatePomoDisplay() {
+            const mins = Math.floor(pomoTime / 60); const secs = pomoTime % 60;
+            document.getElementById('pomo-timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            
+            const fraction = pomoTime / (25 * 60); const offset = pomoCircleLength * (1 - fraction);
+            document.getElementById('pomo-path').style.strokeDashoffset = offset;
+            
+            // Mini view update
+            document.getElementById('pomo-miniview').innerText = `${mins.toString().padStart(2, '0')}`;
+        }
+
+        function startPomo() {
+            if(pomoRunning) { clearInterval(pomoInterval); pomoRunning = false; document.getElementById('pomo-status').innerText = "PAUSED"; return; }
+            pomoRunning = true; document.getElementById('pomo-status').innerText = "FOCUSING";
+            pomoInterval = setInterval(() => {
+                pomoTime--; updatePomoDisplay();
+                if(pomoTime <= 0) { clearInterval(pomoInterval); pomoRunning = false; playCorrect(); document.getElementById('pomo-status').innerText = "BREAK!"; }
+            }, 1000);
+        }
+
+        function resetPomo() { clearInterval(pomoInterval); pomoRunning = false; pomoTime = 25 * 60; updatePomoDisplay(); document.getElementById('pomo-status').innerText = "FOCUS"; }
+
+        // Init Pomo
+        document.getElementById('pomo-path').style.strokeDasharray = pomoCircleLength;
+        updatePomoDisplay();
+
+    </script>
+</body>
+</html>
